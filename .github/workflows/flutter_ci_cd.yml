@@ -1,0 +1,59 @@
+name: Flutter CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build, Test & Release APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      # --- DEV FLAVOR (DEBUG) ---
+      - name: Build Dev APK (Debug)
+        run: flutter build apk --flavor dev --debug
+        
+      - name: Upload Dev APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-dev-debug
+          path: build/app/outputs/flutter-apk/app-dev-debug.apk
+
+      # --- PROD FLAVOR (RELEASE) ---
+      # Automatically increases the build number based on GitHub Run Number
+      - name: Build Prod APK (Release)
+        run: flutter build apk --flavor prod --release --build-number=${{ github.run_number }}
+        
+      - name: Upload Prod APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-prod-release
+          path: build/app/outputs/flutter-apk/app-prod-release.apk
